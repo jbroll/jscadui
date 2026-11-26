@@ -198,6 +198,7 @@ p {
   position: relative;
   width: 400px;
   max-width: calc(100vw - 80px);
+  height: 80vh;
 }
 #editor.transition {
   transition: width 0.5s;
@@ -215,7 +216,7 @@ p {
 }
 #editor-container {
   width: 100%;
-  height: calc(100vh - 60px);
+  height: calc(80vh - 60px);
   flex: 1;
 }
 #editor-hint, #editor-hint2 {
@@ -277,7 +278,7 @@ p {
 #editor-files {
   position: absolute;
   width: 100%;
-  max-height: calc(100vh - 60px);
+  max-height: calc(80vh - 60px);
   overflow-y: auto;
   display: none;
   border: 1px solid #888;
@@ -936,7 +937,7 @@ p {
   top: 0;
   width: 360px;
   max-width: 90vw;
-  height: 100vh;
+  height: 80vh;
   background: #fff;
   border-left: 1px solid #444;
   z-index: 40;
