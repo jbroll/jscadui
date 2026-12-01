@@ -95,7 +95,7 @@ if (existsSync(outDir + '/build')) {
 }
 mkdirSync(outDir + '/build', { recursive: true })
 for (const f of readdirSync(outDir)) {
-  if (/^main\.[0-9a-f]{8}\.(js|css)$/.test(f)) rmSync(outDir + '/' + f, { force: true })
+  if (/^main\.[0-9a-f]{8}\.(js|css)$|\.map$/.test(f)) rmSync(outDir + '/' + f, { force: true })
 }
 
 /**************************** COPY STATIC ASSETS  *************/
@@ -230,7 +230,7 @@ mkdirSync(frameBuildDir, { recursive: true })
 // the frame root, so it goes too.
 if (existsSync(frameDir)) {
   for (const f of readdirSync(frameDir)) {
-    if (/^frame\.[0-9a-f]{8}\.js$/.test(f)) rmSync(frameDir + '/' + f)
+    if (/^frame\.[0-9a-f]{8}\.js$|\.map$/.test(f)) rmSync(frameDir + '/' + f)
   }
   rmSync(frameDir + '/build', { recursive: true, force: true })
 }
