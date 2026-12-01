@@ -12,8 +12,10 @@ export const esbDef = {
   loader: { '.js': 'tsx', '.jsx': 'jsx' },
   bundle: true,
   minify: true,
-  sourcemap: true,
 }
+
+// Set JSCAD_SOURCEMAP=0 for builds whose output is served publicly.
+const sourcemap = () => process.env.JSCAD_SOURCEMAP !== '0'
 
 const bundleDef = {
   ...esbDef,
@@ -23,11 +25,11 @@ const bundleDef = {
 export const buildBundle = (outDir, bundle, { srcDir = 'src_bundle', ...options } = {}) => {
   const file = `${srcDir}/${bundle}`
   const outfile = `${outDir}/${bundle}`
-  return runEsbuild(esbuild, { ...bundleDef, ...options, entryPoints: [file], outfile })
+  return runEsbuild(esbuild, { ...bundleDef, sourcemap: sourcemap(), ...options, entryPoints: [file], outfile })
 }
 
 export const buildOne = (srcDir, outDir, path, watch, options = {}) => {
   const file = `${srcDir}/${path}`
   const outfile = options.outfile || `${outDir}/${path}`
-  return runEsbuild(esbuild, { ...esbDef, ...options, watch, entryPoints: [file], outfile })
+  return runEsbuild(esbuild, { ...esbDef, sourcemap: sourcemap(), ...options, watch, entryPoints: [file], outfile })
 }

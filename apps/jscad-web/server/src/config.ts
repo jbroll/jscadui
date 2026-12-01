@@ -71,7 +71,7 @@ export function configFromEnv(): ServerConfig {
 
   return {
     port: Number(process.env.PORT) || 3001,
-    host: process.env.BIND_HOST || '::',
+    host: process.env.BIND_HOST || '127.0.0.1',
     dbPath: process.env.AUTH_DB_PATH || (isProd ? './data/auth.db' : './auth.db'),
     frontendUrl,
     authSecret: authSecret || 'dev-secret-change-me',

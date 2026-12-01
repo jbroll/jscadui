@@ -90,21 +90,6 @@ under `apps/jscad-web` unless given in full.
   is the deploy side: add `Cross-Origin-Opener-Policy: same-origin` and the
   matching header CSP alongside the meta. A deploy decision — `deploy.sh` is not
   in this repo.
-- **Upgrade `better-auth` and `proxy-addr` in the app API.** The deployed
-  `jscad-studio-api` on apps runs `better-auth` 1.5.6 and `proxy-addr` 2.0.8
-  (read from `/var/lib/jscad-studio-api/node_modules` on 2026-11-30);
-  `server/package.json` pins `better-auth` to `1.5.6`. The 2026-10-07 host
-  audit asks for 1.6.11 or later and a current `proxy-addr`.
-- **The app's source map is public with `sourcesContent`.**
-  `https://jscad.rkroll.com/main.js.map` (named by the bundle's
-  `sourceMappingURL`) answers 200 with the full sources (checked 2026-11-30).
-  Stop shipping maps to the server, or build them without `sourcesContent`.
-- **Bind the API to loopback in the repo, not only on the host.**
-  `server/src/config.ts` defaults `BIND_HOST` to `::`. Since 2026-11-30 apps
-  sets `BIND_HOST=127.0.0.1` in
-  `/etc/systemd/system/jscad-studio-api.service.d/bind-loopback.conf`, which a
-  redeploy does not touch. Make loopback the deployed default (secrets file or
-  config) so a new host does not start on the wildcard.
 
 ## Free jscad-web models follow-ups
 

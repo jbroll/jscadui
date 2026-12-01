@@ -30,6 +30,8 @@ npm run test       # All tests (unit + examples + OpenSCAD comparison)
 npm run validate   # lint + typecheck + test
 ```
 
+`apps/jscad-web`'s production build (`build.js` without `--dev`) writes no source maps, because its output is served publicly. `JSCAD_SOURCEMAP=1` turns them back on, and dev builds always have them.
+
 ## Testing
 
 See [TESTING.md](../TESTING.md) for the full test structure and commands.

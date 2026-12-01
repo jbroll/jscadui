@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { configFromEnv } from '../src/config.js'
 
 const REQUIRED = { ROWBOAT_DATABASE_ID: 'db_test', ROWBOAT_URL: 'https://rowboat.test' }
-const KEYS = ['NODE_ENV', 'BETTER_AUTH_SECRET', 'FRONTEND_URL', 'ROWBOAT_DATABASE_ID', 'ROWBOAT_URL', 'RELAY_INFERENCE']
+const KEYS = ['NODE_ENV', 'BETTER_AUTH_SECRET', 'FRONTEND_URL', 'ROWBOAT_DATABASE_ID', 'ROWBOAT_URL', 'RELAY_INFERENCE', 'BIND_HOST']
 let saved: Record<string, string | undefined>
 
 beforeEach(() => {
@@ -37,6 +37,12 @@ describe('configFromEnv', () => {
     expect(config.trustedOrigins).not.toContain('http://localhost:5120')
     expect(config.trustedOrigins).toContain('https://jscad.rkroll.com')
     expect(config.trustedOrigins).toContain('https://appleid.apple.com')
+  })
+
+  it('binds loopback unless BIND_HOST says otherwise', () => {
+    expect(configFromEnv().host).toBe('127.0.0.1')
+    process.env.BIND_HOST = '::'
+    expect(configFromEnv().host).toBe('::')
   })
 
   it('defaults the inference file to jscad-inference.json', () => {

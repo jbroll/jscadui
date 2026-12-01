@@ -45,6 +45,8 @@ const injectAboutInfo = (content) => {
 
 // *************** read parameters **********************
 const { dev, port = Number(process.env.JSCAD_WEB_PORT) || 5120, serve:serveBuild=false, skipDocs:skipDocsArg=false } = parseArgs()
+// Production output is public; its source maps would publish the sources.
+process.env.JSCAD_SOURCEMAP ??= dev ? '1' : '0'
 // CI has no sibling OpenJSCAD.org checkout to generate docs from, so its build
 // sets JSCAD_SKIP_DOCS; --skipDocs stays the explicit flag (ci/render).
 const skipDocs = skipDocsArg || process.env.JSCAD_SKIP_DOCS === '1'
