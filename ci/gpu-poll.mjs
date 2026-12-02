@@ -101,7 +101,7 @@ async function gh(method, path, body) {
 async function sci(method, path, body) {
   const res = await fetch(`${server}${path}`, {
     method,
-    headers: body ? { 'Content-Type': 'application/json' } : {},
+    headers: { 'X-CI-Client': '1', ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   })
   const text = await res.text()
