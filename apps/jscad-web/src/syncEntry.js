@@ -78,15 +78,32 @@ export const mountSyncEntry = (container, { hasLocalWork = () => false, onSignOu
   }
   mounted.add(refreshSession)
 
+  const google = el('button', 'ai-button', 'Continue with Google')
+  google.type = 'button'
+  const email = el('button', 'ai-button', 'Sign in with email')
+  email.type = 'button'
+  email.style.display = 'none'
+  const choices = el('div', 'ai-header-row')
+  choices.style.display = 'none'
+  choices.append(google, email)
+  container.append(choices)
+
   signIn.addEventListener('click', async () => {
+    choices.style.display = choices.style.display === 'none' ? '' : 'none'
+    // The email issuer is optional; its client document is the signal it is set up.
+    const available = await fetch('/.well-known/oauth-client.json').then((r) => r.ok, () => false)
+    email.style.display = available ? '' : 'none'
+  })
+
+  const startSignIn = async (path, payload) => {
     // The redirect reloads the page; confirm first so local-only work is not
     // dropped silently. The callback is the full current URL so the hash
     // (a #url= model) survives the round trip.
     if (hasLocalWork() && !window.confirm('Signing in reloads the page, and work kept only on this device will be lost. Continue?')) return
-    const res = await fetch('/api/auth/sign-in/social', {
+    const res = await fetch(path, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ provider: 'google', callbackURL: window.location.href }),
+      body: JSON.stringify({ ...payload, callbackURL: window.location.href }),
     })
     const body = await res.json().catch(() => ({}))
     if (body?.url) {
@@ -98,7 +115,9 @@ export const mountSyncEntry = (container, { hasLocalWork = () => false, onSignOu
     } else {
       sessionLine.textContent = `Sign-in failed: ${body?.error ?? res.status}`
     }
-  })
+  }
+  google.addEventListener('click', () => startSignIn('/api/auth/sign-in/social', { provider: 'google' }))
+  email.addEventListener('click', () => startSignIn('/api/auth/sign-in/oauth2', { providerId: 'auth-rkroll' }))
 
   signOut.addEventListener('click', async () => {
     await fetch('/api/auth/sign-out', { method: 'POST', credentials: 'include' }).catch(() => {})

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { configFromEnv } from '../src/config.js'
 
 const REQUIRED = { ROWBOAT_DATABASE_ID: 'db_test', ROWBOAT_URL: 'https://rowboat.test' }
-const KEYS = ['NODE_ENV', 'BETTER_AUTH_SECRET', 'FRONTEND_URL', 'ROWBOAT_DATABASE_ID', 'ROWBOAT_URL', 'RELAY_INFERENCE', 'BIND_HOST']
+const KEYS = ['NODE_ENV', 'BETTER_AUTH_SECRET', 'FRONTEND_URL', 'ROWBOAT_DATABASE_ID', 'ROWBOAT_URL', 'RELAY_INFERENCE', 'BIND_HOST', 'EMAIL_SIGNIN_ISSUER']
 let saved: Record<string, string | undefined>
 
 beforeEach(() => {
@@ -43,6 +43,15 @@ describe('configFromEnv', () => {
     expect(configFromEnv().host).toBe('127.0.0.1')
     process.env.BIND_HOST = '::'
     expect(configFromEnv().host).toBe('::')
+  })
+
+  it('enables email sign-in only when EMAIL_SIGNIN_ISSUER is set', () => {
+    expect(configFromEnv().emailSignIn).toBeUndefined()
+    process.env.EMAIL_SIGNIN_ISSUER = 'https://auth.rkroll.com'
+    const { emailSignIn } = configFromEnv()
+    expect(emailSignIn?.issuer).toBe('https://auth.rkroll.com')
+    expect(emailSignIn?.clientName).toBe('JSCAD')
+    expect(emailSignIn?.isAllowed('a@b.c')).toBe(true)
   })
 
   it('defaults the inference file to jscad-inference.json', () => {

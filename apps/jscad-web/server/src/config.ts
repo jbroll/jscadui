@@ -1,4 +1,4 @@
-import type { OAuthProviderConfig } from '@jbroll/rowboat-auth-betterauth';
+import type { EmailSignInConfig, OAuthProviderConfig } from '@jbroll/rowboat-auth-betterauth';
 
 export interface ServerConfig {
   port: number;
@@ -9,6 +9,8 @@ export interface ServerConfig {
   authSecret: string;
   trustedOrigins: string[];
   providers: OAuthProviderConfig[];
+  /** Set only when EMAIL_SIGNIN_ISSUER is; turns on "Sign in with email" through that issuer. */
+  emailSignIn?: EmailSignInConfig;
   /** The provisioned rowboat `databaseId` — the audience every data-plane JWT is bound to. */
   rowboatDatabaseId: string;
   /** Origin of the hosted rowboat that serves this tenant's data plane and group API. */
@@ -82,6 +84,15 @@ export function configFromEnv(): ServerConfig {
       ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : []),
     ],
     providers,
+    ...(process.env.EMAIL_SIGNIN_ISSUER
+      ? {
+          emailSignIn: {
+            issuer: process.env.EMAIL_SIGNIN_ISSUER,
+            clientName: 'JSCAD',
+            isAllowed: () => true,
+          },
+        }
+      : {}),
     rowboatDatabaseId,
     rowboatUrl,
     relayAllowlistPath: process.env.RELAY_ALLOWLIST || '/etc/jscad-relay/providers.json',

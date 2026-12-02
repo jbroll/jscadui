@@ -26,6 +26,13 @@ vi.mock('@jscadui/key-store', () => {
 
 const loadAccount = async () => import('../src/aiAccount.js')
 
+const button = (label) => [...document.querySelectorAll('.ai-button')].find((b) => b.textContent === label)
+const choose = async (label) => {
+  button('Sign in to Sync').click()
+  await vi.waitFor(() => expect(button(label)).toBeTruthy())
+  button(label).click()
+}
+
 describe('account header', () => {
   beforeEach(() => {
     localStorage.clear()
@@ -264,12 +271,44 @@ describe('account header', () => {
     window.location.hash = '#gear'
     document.body.innerHTML = '<div id="a"></div>'
     initAccount(document.getElementById('a'))
-    const signIn = [...document.querySelectorAll('.ai-header-row .ai-button')].find((b) => b.textContent === 'Sign in to Sync')
-    signIn.click()
+    await choose('Continue with Google')
     await vi.waitFor(() => expect(globalThis.fetch.mock.calls.some(([u]) => String(u).includes('/api/auth/sign-in/social'))).toBe(true))
     const call = globalThis.fetch.mock.calls.find(([u]) => String(u).includes('/api/auth/sign-in/social'))
     expect(JSON.parse(call[1].body).callbackURL).toBe(window.location.href)
     window.location.hash = ''
+  })
+
+  it('offers only Google when the email client is not published', async () => {
+    const { initAccount } = await loadAccount()
+    document.body.innerHTML = '<div id="a"></div>'
+    initAccount(document.getElementById('a'))
+    button('Sign in to Sync').click()
+    await vi.waitFor(() => expect(button('Continue with Google')).toBeTruthy())
+    await vi.waitFor(() => expect(globalThis.fetch.mock.calls.some(([u]) => String(u).includes('/.well-known/oauth-client.json'))).toBe(true))
+    expect(button('Sign in with email').style.display).toBe('none')
+  })
+
+  it('signs in with email through the auth-rkroll oauth2 provider', async () => {
+    const { initAccount } = await loadAccount()
+    globalThis.fetch = vi.fn(async (url) => {
+      if (String(url).includes('/.well-known/oauth-client.json')) return new Response('{}', { status: 200 })
+      if (String(url).includes('/api/auth/sign-in/oauth2')) return new Response(JSON.stringify({ url: 'https://auth.example/go' }), { status: 200 })
+      return new Response('{}', { status: 401 })
+    })
+    const originalLocation = Object.getOwnPropertyDescriptor(window, 'location')
+    const assign = vi.fn()
+    Object.defineProperty(window, 'location', {
+      value: { href: window.location.href, origin: window.location.origin, assign },
+      configurable: true,
+      writable: true,
+    })
+    document.body.innerHTML = '<div id="a"></div>'
+    initAccount(document.getElementById('a'))
+    await choose('Sign in with email')
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith('https://auth.example/go'))
+    const call = globalThis.fetch.mock.calls.find(([u]) => String(u).includes('/api/auth/sign-in/oauth2'))
+    expect(JSON.parse(call[1].body)).toEqual({ providerId: 'auth-rkroll', callbackURL: window.location.href })
+    Object.defineProperty(window, 'location', originalLocation)
   })
 
   it('asks before the sign-in redirect when local work exists, and aborting skips the request', async () => {
@@ -278,8 +317,7 @@ describe('account header', () => {
     vi.stubGlobal('confirm', confirm)
     document.body.innerHTML = '<div id="a"></div>'
     initAccount(document.getElementById('a'), { hasLocalWork: () => true })
-    const signIn = [...document.querySelectorAll('.ai-header-row .ai-button')].find((b) => b.textContent === 'Sign in to Sync')
-    signIn.click()
+    await choose('Continue with Google')
     await vi.waitFor(() => expect(confirm).toHaveBeenCalled())
     expect(globalThis.fetch.mock.calls.filter(([u]) => String(u).includes('/api/auth/sign-in/social'))).toHaveLength(0)
     vi.unstubAllGlobals()
@@ -291,8 +329,7 @@ describe('account header', () => {
     vi.stubGlobal('confirm', confirm)
     document.body.innerHTML = '<div id="a"></div>'
     initAccount(document.getElementById('a'), { hasLocalWork: () => false })
-    const signIn = [...document.querySelectorAll('.ai-header-row .ai-button')].find((b) => b.textContent === 'Sign in to Sync')
-    signIn.click()
+    await choose('Continue with Google')
     await vi.waitFor(() => expect(globalThis.fetch.mock.calls.some(([u]) => String(u).includes('/api/auth/sign-in/social'))).toBe(true))
     expect(confirm).not.toHaveBeenCalled()
     vi.unstubAllGlobals()
@@ -332,8 +369,7 @@ describe('account header', () => {
     window.dispatchEvent(armed)
     expect(armed.defaultPrevented).toBe(true)
 
-    const signIn = [...document.querySelectorAll('.ai-header-row .ai-button')].find((b) => b.textContent === 'Sign in to Sync')
-    signIn.click()
+    await choose('Continue with Google')
     await vi.waitFor(() => expect(assign).toHaveBeenCalled())
 
     const redirected = new Event('beforeunload', { cancelable: true })

@@ -68,6 +68,7 @@ export async function createServer(config: ServerConfig): Promise<AppServer> {
     // backend has no group tables, so the local user.create.after provisioning hook must not run.
     provisionRootGroup: false,
     providers: config.providers,
+    emailSignIn: config.emailSignIn,
   });
   await identity.registerIdentityTables();
 
