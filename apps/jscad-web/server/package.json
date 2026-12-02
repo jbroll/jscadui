@@ -15,7 +15,7 @@
     "@jbroll/rowboat-identity-shared": "file:../../../../rowboat/packages/identity-shared",
     "@jbroll/rowboat-shared": "file:../../../../rowboat/packages/shared",
     "acorn": "^8.19.0",
-    "better-auth": "1.6.35",
+    "better-auth": "1.7.29",
     "better-sqlite3": "^12.4.1",
     "express": "^5.2.1",
     "undici": "^7.30.0"

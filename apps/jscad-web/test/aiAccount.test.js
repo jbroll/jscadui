@@ -292,7 +292,7 @@ describe('account header', () => {
     const { initAccount } = await loadAccount()
     globalThis.fetch = vi.fn(async (url) => {
       if (String(url).includes('/.well-known/oauth-client.json')) return new Response('{}', { status: 200 })
-      if (String(url).includes('/api/auth/sign-in/oauth2')) return new Response(JSON.stringify({ url: 'https://auth.example/go' }), { status: 200 })
+      if (String(url).includes('/api/auth/sign-in/social')) return new Response(JSON.stringify({ url: 'https://auth.example/go' }), { status: 200 })
       return new Response('{}', { status: 401 })
     })
     const originalLocation = Object.getOwnPropertyDescriptor(window, 'location')
@@ -306,8 +306,8 @@ describe('account header', () => {
     initAccount(document.getElementById('a'))
     await choose('Sign in with email')
     await vi.waitFor(() => expect(assign).toHaveBeenCalledWith('https://auth.example/go'))
-    const call = globalThis.fetch.mock.calls.find(([u]) => String(u).includes('/api/auth/sign-in/oauth2'))
-    expect(JSON.parse(call[1].body)).toEqual({ providerId: 'auth-rkroll', callbackURL: window.location.href })
+    const call = globalThis.fetch.mock.calls.find(([u]) => String(u).includes('/api/auth/sign-in/social'))
+    expect(JSON.parse(call[1].body)).toEqual({ provider: 'auth-rkroll', callbackURL: window.location.href })
     Object.defineProperty(window, 'location', originalLocation)
   })
 

@@ -117,7 +117,7 @@ export const mountSyncEntry = (container, { hasLocalWork = () => false, onSignOu
     }
   }
   google.addEventListener('click', () => startSignIn('/api/auth/sign-in/social', { provider: 'google' }))
-  email.addEventListener('click', () => startSignIn('/api/auth/sign-in/oauth2', { providerId: 'auth-rkroll' }))
+  email.addEventListener('click', () => startSignIn('/api/auth/sign-in/social', { provider: 'auth-rkroll' }))
 
   signOut.addEventListener('click', async () => {
     await fetch('/api/auth/sign-out', { method: 'POST', credentials: 'include' }).catch(() => {})
