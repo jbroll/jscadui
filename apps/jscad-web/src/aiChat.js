@@ -78,16 +78,12 @@ export const NO_VISION_NOTE = 'The selected model does not read images, so nothi
 export const NO_VISION_SEND = 'The selected model does not read images. Remove the images or pick a vision model in Chat settings.'
 export const IMAGE_CAP_NOTE = `Up to ${MAX_CHAT_IMAGES} images per message.`
 
-// The stored conversation keeps the bytes of this many newest image messages;
-// older ones keep only their type and size, so storage stays bounded.
+// The stored conversation keeps every image's bytes; storage is unbounded and
+// left to the user and the device's local limits. Context sent to the agent
+// stays windowed by the history budget and summary, independent of storage.
 export const STORED_IMAGE_MESSAGES = 4
 
 const hasImages = (m) => Array.isArray(m?.images) && m.images.length > 0
-
-const forStorage = (messages) => {
-  const keep = new Set(messages.filter((m) => m.role === 'user' && hasImages(m)).slice(-STORED_IMAGE_MESSAGES))
-  return messages.map((m) => (m.role !== 'user' || !hasImages(m) || keep.has(m) ? m : { ...m, images: m.images.map(({ dataUrl: _dataUrl, ...meta }) => meta) }))
-}
 
 const el = (tag, className, text) => {
   const node = document.createElement(tag)
@@ -275,10 +271,16 @@ export const usageLabel = (usage) => {
 export const initChat = ({ container, requestTool, getProvider, getSummarizer = getProvider, getApi = () => DEFAULT_API, runTurnFn = defaultRunTurn, beforeToolCall, afterToolCall, websearchGranted = false, websearchLog = () => {}, websearchProvider, storage, projectId, getProjectFiles = async () => ({}), getBuild = async () => null, startTurn = () => {}, endTurn = async () => {}, restoreTurn = async () => false, prepareImage = defaultPrepareImage }) => {
   const header = el('div', 'chat-header')
   header.append(el('span', 'chat-title', 'AI Chat'))
+  const actions = el('div', 'chat-actions')
+  const downloadBtn = el('button', 'chat-download', 'Download')
+  downloadBtn.type = 'button'
+  downloadBtn.title = 'Download this conversation as JSON'
+  downloadBtn.disabled = true
   const newChatBtn = el('button', 'chat-new', 'New chat')
   newChatBtn.type = 'button'
   newChatBtn.title = 'Start a new conversation'
-  header.append(newChatBtn)
+  actions.append(downloadBtn, newChatBtn)
+  header.append(actions)
   const messagesEl = el('div', 'chat-messages')
   const form = el('form', 'chat-form')
   const input = el('textarea', 'chat-input')
@@ -340,6 +342,23 @@ export const initChat = ({ container, requestTool, getProvider, getSummarizer = 
   let turnExcerpt = ''
   let transcript = []
   const pid = () => (typeof projectId === 'function' ? projectId() : projectId)
+  const refreshDownload = () => {
+    downloadBtn.disabled = transcript.length === 0
+  }
+  downloadBtn.addEventListener('click', () => {
+    if (transcript.length === 0) return
+    const exportedAt = new Date().toISOString()
+    const payload = { version: 1, projectId: pid() ?? null, exportedAt, messages: transcript.map((m, index) => ({ index, ...m })) }
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `jscad-chat-${pid() ?? 'chat'}-${exportedAt.replace(/[:.]/g, '-')}.json`
+    document.body.append(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+  })
   // Blanket web-search grant for this chat panel: the gear dialog toggles the
   // global default for new conversations, setWebsearchGranted flips this one.
   // Revoking clears the grant, never the stored keys.
@@ -398,7 +417,7 @@ export const initChat = ({ container, requestTool, getProvider, getSummarizer = 
   const persistTranscript = async (id = pid(), messages = transcript) => {
     if (!storage || !id) return
     try {
-      await storage.writeConversation(id, forStorage(messages))
+      await storage.writeConversation(id, messages)
     } catch (err) {
       console.warn('chat persist failed:', err)
     }
@@ -609,6 +628,7 @@ export const initChat = ({ container, requestTool, getProvider, getSummarizer = 
       if (m.undo?.length > 0) addUndo(m)
     }
     messagesEl.scrollTop = messagesEl.scrollHeight
+    refreshDownload()
   }
 
   // The open project changed: show its conversation, not the previous
@@ -625,6 +645,7 @@ export const initChat = ({ container, requestTool, getProvider, getSummarizer = 
     messagesEl.innerHTML = ''
     assistantStream = null
     turnReasoning = []
+    refreshDownload()
     if (!storage || !id) return
     try {
       const resumed = await storage.readConversation(id)
@@ -652,6 +673,7 @@ export const initChat = ({ container, requestTool, getProvider, getSummarizer = 
     messagesEl.innerHTML = ''
     assistantStream = null
     turnReasoning = []
+    refreshDownload()
     const id = pid()
     if (id) sessions.delete(id)
     if (storage && id) {
@@ -941,7 +963,10 @@ export const initChat = ({ container, requestTool, getProvider, getSummarizer = 
     const commit = (messages) => {
       local = messages
       persist(messages)
-      if (live()) transcript = messages
+      if (live()) {
+        transcript = messages
+        refreshDownload()
+      }
     }
     commit(local)
     setRunning(true)
@@ -1277,6 +1302,7 @@ export const initChat = ({ container, requestTool, getProvider, getSummarizer = 
 
   if (storage && pid()) switchTo(pid())
   renderNotice()
+  refreshDownload()
 
   return { ask, switchTo, newChat, refreshNotice: renderNotice, setWebsearchGranted: websearchGrant.setGranted, isWebsearchGranted: websearchGrant.isGranted }
 }

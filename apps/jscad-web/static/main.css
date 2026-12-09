@@ -1211,6 +1211,11 @@ p {
   font-weight: bold;
   border-bottom: 1px solid #ccc;
 }
+.chat-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .chat-messages {
   flex: 1;
   overflow-y: auto;

@@ -212,7 +212,7 @@ describe('sending images', () => {
 describe('stored images', () => {
   const userWith = (n) => ({ role: 'user', content: `m${n}`, images: [prepared(image(`${n}.png`))] })
 
-  it(`keeps the bytes of the newest ${STORED_IMAGE_MESSAGES} image messages in storage`, async () => {
+  it(`keeps the bytes of every image message in storage`, async () => {
     const older = Array.from({ length: STORED_IMAGE_MESSAGES }, (_, i) => [userWith(i), { role: 'assistant', content: 'ok' }]).flat()
     const writeConversation = vi.fn(async () => {})
     const storage = { readConversation: async () => ({ messages: older, updated: 1 }), writeConversation }
@@ -223,8 +223,8 @@ describe('stored images', () => {
     chat.submit('newest')
     await vi.waitFor(() => expect(chat.runTurnFn).toHaveBeenCalled())
     const stored = writeConversation.mock.calls.at(-1)[1].filter((m) => m.role === 'user')
-    expect(stored[0].images).toEqual([{ mime: 'image/jpeg', width: 4, height: 3 }])
-    expect(stored.slice(1).every((m) => m.images.every((i) => typeof i.dataUrl === 'string'))).toBe(true)
+    expect(stored).toHaveLength(STORED_IMAGE_MESSAGES + 1)
+    expect(stored.every((m) => m.images.every((i) => typeof i.dataUrl === 'string'))).toBe(true)
     // The live turn still sends what it was given.
     expect(lastUser(chat.runTurnFn).images).toEqual([prepared(image('new.png'))])
   })

@@ -2040,3 +2040,51 @@ describe('undo this turn', () => {
     expect(chat.q('.chat-messages').textContent).toBe('p2 chat')
   })
 })
+
+describe('chat download', () => {
+  it('shows a Download button disabled when empty and enabled with messages', async () => {
+    const storage = { readConversation: async () => null, writeConversation: vi.fn(async () => {}) }
+    const chat = openChat({ runTurnFn: vi.fn(async () => ({ messages: [] })), storage, projectId: 'p1' })
+    const button = chat.q('.chat-download')
+    expect(button?.textContent).toBe('Download')
+    expect(button.disabled).toBe(true)
+    chat.type('hello')
+    await vi.waitFor(() => expect(chat.q('.chat-msg.user')?.textContent).toBe('hello'))
+    await vi.waitFor(() => expect(chat.q('.chat-download').disabled).toBe(false))
+  })
+
+  it('downloads the full live transcript as structured JSON', async () => {
+    const messages = [
+      { role: 'user', content: 'make a cube', images: [{ mime: 'image/png', dataUrl: 'data:image/png;base64,AAA', width: 4, height: 3 }] },
+      { role: 'assistant', content: 'done', usage: { inputTokens: 10, outputTokens: 5 } },
+    ]
+    const storage = { readConversation: async () => ({ messages, updated: 1 }), writeConversation: vi.fn(async () => {}) }
+    const chat = openChat({ runTurnFn: vi.fn(async () => ({ messages: [] })), storage, projectId: 'p1' })
+    await vi.waitFor(() => expect(chat.q('.chat-msg.user')?.textContent).toBe('make a cube'))
+    const blobs = []
+    vi.stubGlobal('Blob', class FakeBlob { constructor(parts, opts) { this.parts = parts; this.type = opts?.type; blobs.push(this) } })
+    const objectUrls = []
+    vi.stubGlobal('URL', { ...URL, createObjectURL: vi.fn((blob) => { objectUrls.push(blob); return 'blob:fake' }), revokeObjectURL: vi.fn() })
+    const clicks = []
+    const origClick = HTMLAnchorElement.prototype.click
+    HTMLAnchorElement.prototype.click = function () { clicks.push({ href: this.href, download: this.download }) }
+    try {
+      chat.q('.chat-download').click()
+      await vi.waitFor(() => expect(blobs).toHaveLength(1))
+      const json = JSON.parse(blobs[0].parts[0])
+      expect(blobs[0].type).toBe('application/json')
+      expect(json.projectId).toBe('p1')
+      expect(json.version).toBe(1)
+      expect(typeof json.exportedAt).toBe('string')
+      expect(json.messages).toHaveLength(2)
+      expect(json.messages[0]).toMatchObject({ index: 0, role: 'user', content: 'make a cube' })
+      expect(json.messages[0].images).toEqual([{ mime: 'image/png', dataUrl: 'data:image/png;base64,AAA', width: 4, height: 3 }])
+      expect(json.messages[1]).toMatchObject({ index: 1, role: 'assistant', content: 'done' })
+      expect(clicks[0].download).toMatch(/^jscad-chat-p1-.*\.json$/)
+      expect(clicks[0].href).toBe('blob:fake')
+    } finally {
+      HTMLAnchorElement.prototype.click = origClick
+      vi.unstubAllGlobals()
+    }
+  })
+})
