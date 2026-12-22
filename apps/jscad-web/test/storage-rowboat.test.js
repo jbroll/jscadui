@@ -42,7 +42,7 @@ describe('rowboat backend', () => {
     const fetchFn = vi.fn(async (url) => {
       if (String(url).endsWith('/sync')) {
         return new Response(
-          JSON.stringify({ ok: true, serverCursor: 1, prePushCursor: 0, echo: {}, rejected: [], mergeRule: 2 }),
+          JSON.stringify({ ok: true, serverCursor: 1, prePushCursor: 0, echo: {}, rejected: [], refusedTree: [], mergeRule: 2 }),
         )
       }
       return new Response(JSON.stringify({ changes: {}, timestamp: 1, hasMore: false, maxPurgedCursor: 0, mergeRule: 2 }))
