@@ -19,7 +19,7 @@ cd "$WORKTREE"
 export JSCAD_SKIP_DOCS=1
 bootstrap sources install deps grids workspace
 
-KEYS_FILE="$HOME/.config/jscad-chat/keys.json"
+KEYS_FILE="${JSCAD_CHAT_KEYS:-$HOME/.config/jscad-chat/keys.json}"
 if [ ! -f "$KEYS_FILE" ]; then
   echo "ci/synth: no keys file at $KEYS_FILE; place it on the CI host (mode 600) and re-run" >&2
   exit 1

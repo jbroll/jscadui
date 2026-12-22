@@ -1662,10 +1662,9 @@ never run writable are in [architecture.md](architecture.md#sandbox).
 `sci push jscadui/eval` (`ci/eval`, `ci/eval.conf`) runs this eval against
 live models on the CI host instead of locally, one process per model in
 `EVAL_MODELS` × style in `EVAL_APIS` pair: every pair is its own lane, all
-running concurrently. Provider keys come from the job user's
-`$HOME/.config/jscad-chat/keys.json` (for the `s-ci` host user under the
-`/data/crt` layout, `/data/ci/.config/jscad-chat/keys.json`, mode 600), placed
-there by hand; a model whose provider has no key there fails on its own. The job runs
+running concurrently. Provider keys come from the job's own
+secrets folder, filled on the host from
+`/data/ci/job-secrets/jscadui.eval/keys.json` (mode 600, placed there by hand); a model whose provider has no key there fails on its own. The job runs
 `scripts/eval-sandbox-setup.sh --check` first and fails when the host has no
 crt, no rootfs or no cgroup delegation for the memory limit; host setup is in
 `ci/README.md`. Results land in the job's

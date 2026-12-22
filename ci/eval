@@ -51,7 +51,7 @@ api_count=$#
 export EVAL_PROCESSES=$((model_count * api_count))
 [ -n "$EVAL_FIXTURES" ] && export EVAL_FIXTURES
 
-KEYS_FILE="$HOME/.config/jscad-chat/keys.json"
+KEYS_FILE="${JSCAD_CHAT_KEYS:-$HOME/.config/jscad-chat/keys.json}"
 
 # Rewritten under a lock after every lane finishes, so a killed job still
 # leaves an index of whatever completed.

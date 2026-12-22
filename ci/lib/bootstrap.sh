@@ -23,6 +23,11 @@
 # status. Sourcing defines `bootstrap` and leaves the caller's shell options
 # alone.
 
+# simple-ci hands these jobs their provider keys in a private folder.
+if [ -n "${CI_JOB_SECRETS:-}" ] && [ -f "$CI_JOB_SECRETS/keys.json" ]; then
+  export JSCAD_CHAT_KEYS="$CI_JOB_SECRETS/keys.json"
+fi
+
 _bootstrap_home="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 _bootstrap_order="sources install ci deps grids examples openscad workspace app"
 

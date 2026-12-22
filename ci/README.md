@@ -103,10 +103,12 @@ wall time per model. Edit the conf file in the working tree before pushing —
 knob: `EVAL_MODELS` (space-separated `provider:model` pairs), `EVAL_APIS`,
 `EVAL_FIXTURES`, `EVAL_RUNS`, `EVAL_CONCURRENCY`.
 
-Provider keys come from the job user's `$HOME/.config/jscad-chat/keys.json`
-(`{ "<provider>": "<key>" }`, mode 600) — place it there once, by hand; the
-job never receives or copies it. On the host, the CI server runs as `s-ci`
-under the `/data/crt` layout, so that file is `/data/ci/.config/jscad-chat/keys.json`.
+Provider keys come from `keys.json` (`{ "<provider>": "<key>" }`) in the folder
+simple-ci names in `CI_JOB_SECRETS`, which only the jobs that need it receive.
+On the host, place it once per script, by hand and mode 600, at
+`/data/ci/job-secrets/jscadui.<script>/keys.json`. Without `CI_JOB_SECRETS` the
+scripts read `$JSCAD_CHAT_KEYS`, then the job user's
+`$HOME/.config/jscad-chat/keys.json`.
 A model whose provider has no key there fails on its own, without blocking
 the others.
 
@@ -211,8 +213,7 @@ reaches only a few of its scenarios before the 7200 s job timeout. To give each 
 timeout, push one job each with its own `SYNTH_BUILDERS`, `SYNTH_SCENARIOS`
 and a `SYNTH_PORT` range that does not overlap (5170, 5200, 5230, ...); jobs
 run side by side and each writes its own batch. The `opencode-go` key
-comes from the CI host user's `~/.config/jscad-chat/keys.json`, as for
-`ci/eval`; the job fails before any model call when it is missing.
+comes from the same place as for `ci/eval`; the job fails before any model call when it is missing.
 
 The batch lands in the job's `synth-results/<batch>/`, with the batch id in
 `synth-results/latest`. Fetch it into the local chat log dir
