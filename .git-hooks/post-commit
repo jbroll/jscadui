@@ -9,6 +9,11 @@ if ! command -v sci >/dev/null 2>&1; then
   exit 0
 fi
 
+# A rebase runs this hook for every commit it replays; ship.sh pushes the result.
+if [ -d "$(git rev-parse --git-path rebase-merge)" ]; then
+  exit 0
+fi
+
 echo "post-commit: verifying quick local tests..."
 LOG=/tmp/opencode/post-commit-test.log
 if ! npm run test:unit >"$LOG" 2>&1 || ! npm run test:unit --workspace=@jscadui/openscad >>"$LOG" 2>&1; then

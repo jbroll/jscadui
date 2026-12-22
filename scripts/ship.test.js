@@ -19,7 +19,11 @@ echo "sci $*" >> "$STUB_DIR/calls"
 case "$1" in
   stat) cat "$STUB_DIR/stat" ;;
   push) echo pushedjob ;;
-  wait) exit 0 ;;
+  wait)
+    if [ -f "$STUB_DIR/main-moves-to" ]; then
+      git branch -f main "$(cat "$STUB_DIR/main-moves-to")"
+      rm "$STUB_DIR/main-moves-to"
+    fi ;;
 esac
 `
 // Moves main to LAND_TO, the tree land would leave there after any rebase.
@@ -94,5 +98,46 @@ describe('ship.sh', () => {
     expect(res.status, res.stdout + res.stderr).toBe(0)
     const waits = calls().filter((c) => c.startsWith('sci wait'))
     expect(waits).toEqual(['sci wait green001', 'sci wait pushedjob'])
+  })
+
+  // A commit on top of main that does not conflict with feat's.
+  const commitOnMain = () => {
+    git('switch', '-q', '--detach', 'main')
+    writeFileSync(join(dir, 'repo', 'other.txt'), 'other')
+    git('add', 'other.txt')
+    git('commit', '-q', '-m', 'other')
+    const sha = git('rev-parse', 'HEAD')
+    git('switch', '-q', 'feat')
+    return sha
+  }
+  const waits = () => calls().filter((c) => c.startsWith('sci wait'))
+
+  it('rebases a branch behind main before CI, so only the landed tree is tested', () => {
+    const tag = `commit-${git('rev-parse', '--short', 'HEAD')}`
+    writeFileSync(join(dir, 'stat'), statTable([{ id: 'green001', status: 'pass', duration: ' 8m55s', finished: '08:08:01', tag }]))
+    git('branch', '-f', 'main', commitOnMain())
+    const res = ship('feat')
+    expect(res.status, res.stdout + res.stderr).toBe(0)
+    expect(waits()).toEqual(['sci wait pushedjob'])
+    expect(calls().find((c) => c.startsWith('sci push'))).toContain(`-t commit-${git('rev-parse', '--short', 'feat')} `)
+    expect(git('rev-parse', 'main')).toBe(git('rev-parse', 'feat'))
+  })
+
+  it('gates again before landing when main moves during CI', () => {
+    writeFileSync(join(dir, 'stat'), statTable([]))
+    writeFileSync(join(dir, 'main-moves-to'), commitOnMain())
+    const res = ship('feat')
+    expect(res.status, res.stdout + res.stderr).toBe(0)
+    expect(waits()).toEqual(['sci wait pushedjob', 'sci wait pushedjob'])
+    expect(calls().findIndex((c) => c.startsWith('land'))).toBe(calls().length - 1)
+  })
+
+  it('leaves main alone when the rebase conflicts', () => {
+    git('switch', '-q', '--detach', 'main')
+    git('branch', '-f', 'main', commit('conflict'))
+    git('switch', '-q', 'feat')
+    const res = ship('feat')
+    expect(res.status).toBe(1)
+    expect(res.stderr).toContain('git rebase --abort')
   })
 })

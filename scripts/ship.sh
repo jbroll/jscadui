@@ -9,9 +9,9 @@
 #   the merge itself always happens in the main checkout, never here.
 # - The main checkout stays on `main`. Do not park it on a holding branch:
 #   `land` refuses unless the main repo is on `main`.
-# - The exact tree being landed must be CI-green. `land` may rebase a behind
-#   branch, which voids the green tag, so a rebase is detected afterwards and
-#   the landed tree is gated too.
+# - The exact tree being landed must be CI-green. A branch behind main is
+#   rebased before the CI wait, and again if main moves during it, so one run
+#   covers the landed tree. If `land` still has to rebase, that tree is gated.
 #
 # Resolves the branch HEAD's CI tag (commit-<sha>, pushed by the post-commit
 # hook) to one job ID and waits for it, lands via `land`, and pushes only on
@@ -54,7 +54,6 @@ if [ "$AHEAD" = "0" ]; then
   exit 0
 fi
 
-TAG="commit-$(git rev-parse --short "$TIP")"
 LAND_BIN="${LAND_BIN:-land}"
 if ! command -v "$LAND_BIN" >/dev/null 2>&1; then
   echo "ship: '$LAND_BIN' not found on PATH; landing needs it"
@@ -89,15 +88,47 @@ ensure_green() {
   sci wait "$ship_job_id" || { echo "ship: CI red or missing for $TAG; merge refused" >&2; return 1; }
 }
 
+# `sci push` sends the current directory, so everything runs in the branch's worktree.
+WORKTREE=$(git worktree list --porcelain | awk -v b="refs/heads/$BRANCH" '
+  /^worktree / { dir = substr($0, 10) }
+  $1 == "branch" && $2 == b { print dir }')
+if [ -z "$WORKTREE" ]; then
+  echo "ship: '$BRANCH' is not checked out in any worktree" >&2
+  exit 2
+fi
+cd "$WORKTREE"
+if ! git diff --quiet HEAD; then
+  echo "ship: $WORKTREE has uncommitted changes; commit or stash first" >&2
+  exit 2
+fi
+
+on_main() { git merge-base --is-ancestor main "$BRANCH"; }
+set_tip() {
+  TIP=$(git rev-parse "$BRANCH")
+  TAG="commit-$(git rev-parse --short "$TIP")"
+}
+set_tip
+
 if [ "$DRY_RUN" = "1" ]; then
+  on_main || echo "ship: would rebase $BRANCH onto main first"
   echo "ship: would wait for CI $TAG (branch $BRANCH, $AHEAD commit(s)), then land it"
   exit 0
 fi
 
-echo "ship: waiting for CI $TAG (branch $BRANCH)..."
-if ! ensure_green; then
-  exit 1
-fi
+while :; do
+  if ! on_main; then
+    echo "ship: rebasing $BRANCH onto main before CI..."
+    git rebase main || {
+      echo "ship: rebase failed in $WORKTREE; resolve it or run 'git rebase --abort'" >&2
+      exit 1
+    }
+    set_tip
+  fi
+  echo "ship: waiting for CI $TAG (branch $BRANCH)..."
+  ensure_green || exit 1
+  if on_main; then break; fi
+  echo "ship: main moved during CI"
+done
 "$LAND_BIN" "$BRANCH"
 
 # `land` rebases a behind branch, which replaces the green tree with a new

@@ -81,9 +81,9 @@ scripts/ship.sh [branch]   # land onto main; defaults to the current branch
 and the merge itself always happens in the main checkout, which stays on
 `main` (never park it on a holding branch — `land` refuses unless the main
 repo is on `main`). Concurrent ships serialize on a lock; a branch behind
-`main` is rebased first. The exact tree being landed must be CI-green, and
-when a rebase replaces it, the landed tree is gated too — a red landed tree
-must be investigated or reverted, never left silently. `scripts/pre-land`
+`main` is rebased before the CI wait, so one run covers the landed tree. If
+`main` moves during that run, the branch is rebased and gated again before it
+lands. `scripts/pre-land`
 and `scripts/post-land` run when present.
 
 Direct commits to `main` are blocked by the pre-commit hook
@@ -94,10 +94,10 @@ Deploy after landing, from the main checkout: the deploy reads hooks from
 frame headers per `APP_NAME`). Deploy only a green, landed `main`.
 
 CI discipline: every commit auto-queues exactly one simple-ci job via the
-post-commit hook — never submit duplicate jobs by hand. `ship.sh` waits on
-the branch HEAD's job itself and re-gates after a rebase, so do not
-`sci wait` before shipping; use `sci wait`/`sci log` only to diagnose a
-failure. A green tag on a pre-rebase tree is void after the rebase.
+post-commit hook, except commits replayed by a rebase. Never submit
+duplicate jobs by hand. `ship.sh` waits on the branch HEAD's job itself and
+pushes one after a rebase, so do not `sci wait` before shipping; use
+`sci wait`/`sci log` only to diagnose a failure. A green tag on a pre-rebase tree is void after the rebase.
 
 `main` stays linear: the landing is `--ff-only` under the lock. Everything
 the branch needs verified must be green before the merge, not after.
