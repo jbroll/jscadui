@@ -1,0 +1,1 @@
+Checked by the repo's own .git-hooks and by scripts/ship.sh, which lands only on green CI; no org-hooks profile.
